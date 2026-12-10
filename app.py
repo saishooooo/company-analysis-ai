@@ -1,15 +1,12 @@
 import streamlit as st
 import requests
 import re
-import os
 from collections import Counter
 from urllib.parse import urlparse
 from google import genai
 from google.genai import types
 import sqlite3
 import pymysql
-from datetime import datetime
-from pathlib import Path
 import time
 from site_fetcher import fetch_company_pages, fetch_public_page
 from analysis_core import (
@@ -19,242 +16,7 @@ from analysis_core import (
     validate_report_citations,
 )
 from company_search import find_official_site_candidates
-USAGE_DB_PATH = Path(__file__).with_name("usage_history.db")
-
-
-def uses_mysql():
-    if os.environ.get("COMPANY_AI_DB_INSTANCE"):
-        return True
-    database_config = st.secrets.get("database", {})
-    return bool(database_config.get("instance_connection_name"))
-
-
-def connect_mysql():
-    database_config = st.secrets.get("database", {})
-    instance_connection_name = os.environ.get(
-        "COMPANY_AI_DB_INSTANCE",
-        database_config.get("instance_connection_name", ""),
-    )
-    return pymysql.connect(
-        unix_socket=f"/cloudsql/{instance_connection_name}",
-        user=os.environ.get(
-            "COMPANY_AI_DB_USER", database_config.get("user", "")
-        ),
-        password=os.environ.get(
-            "COMPANY_AI_DB_PASSWORD", database_config.get("password", "")
-        ),
-        database=os.environ.get(
-            "COMPANY_AI_DB_NAME", database_config.get("name", "")
-        ),
-        charset="utf8mb4",
-        connect_timeout=10,
-        read_timeout=10,
-        write_timeout=10,
-        cursorclass=pymysql.cursors.DictCursor,
-    )
-
-
-def init_usage_db():
-    if uses_mysql():
-        connection = connect_mysql()
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS usage_history (
-                        id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                        used_at VARCHAR(40) NOT NULL,
-                        user_email VARCHAR(320) NOT NULL,
-                        company_name VARCHAR(512),
-                        company_url TEXT NOT NULL,
-                        status VARCHAR(100) NOT NULL DEFAULT 'unknown',
-                        duration_seconds DOUBLE NOT NULL DEFAULT 0,
-                        processing_stage VARCHAR(100),
-                        error_type VARCHAR(100),
-                        fetch_seconds DOUBLE NOT NULL DEFAULT 0,
-                        ai_seconds DOUBLE NOT NULL DEFAULT 0,
-                        INDEX idx_usage_history_status (status),
-                        INDEX idx_usage_history_used_at (used_at)
-                    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
-                    """
-                )
-                cursor.execute("SHOW COLUMNS FROM usage_history")
-                columns = {row["Field"] for row in cursor.fetchall()}
-                new_columns = {
-                    "processing_stage": "VARCHAR(100) NULL",
-                    "error_type": "VARCHAR(100) NULL",
-                    "fetch_seconds": "DOUBLE NOT NULL DEFAULT 0",
-                    "ai_seconds": "DOUBLE NOT NULL DEFAULT 0",
-                }
-                for column, column_type in new_columns.items():
-                    if column not in columns:
-                        cursor.execute(
-                            f"ALTER TABLE usage_history "
-                            f"ADD COLUMN {column} {column_type}"
-                        )
-            connection.commit()
-        finally:
-            connection.close()
-        return
-
-    with sqlite3.connect(USAGE_DB_PATH) as connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS usage_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                used_at TEXT NOT NULL,
-                user_email TEXT NOT NULL,
-                company_name TEXT,
-                company_url TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'unknown',
-                duration_seconds REAL NOT NULL DEFAULT 0,
-                processing_stage TEXT,
-                error_type TEXT,
-                fetch_seconds REAL NOT NULL DEFAULT 0,
-                ai_seconds REAL NOT NULL DEFAULT 0
-            )
-            """
-        )
-
-        columns = {
-            row[1]
-            for row in connection.execute(
-                "PRAGMA table_info(usage_history)"
-            ).fetchall()
-        }
-        if "status" not in columns:
-            connection.execute(
-                "ALTER TABLE usage_history "
-                "ADD COLUMN status TEXT NOT NULL DEFAULT 'unknown'"
-            )
-        if "duration_seconds" not in columns:
-            connection.execute(
-                "ALTER TABLE usage_history "
-                "ADD COLUMN duration_seconds REAL NOT NULL DEFAULT 0"
-            )
-        for column, column_type in {
-            "processing_stage": "TEXT",
-            "error_type": "TEXT",
-            "fetch_seconds": "REAL NOT NULL DEFAULT 0",
-            "ai_seconds": "REAL NOT NULL DEFAULT 0",
-        }.items():
-            if column not in columns:
-                connection.execute(
-                    f"ALTER TABLE usage_history ADD COLUMN {column} {column_type}"
-                )
-
-
-def save_usage_history(
-    user_email,
-    company_name,
-    company_url,
-    status,
-    duration_seconds,
-    processing_stage,
-    error_type,
-    fetch_seconds,
-    ai_seconds,
-):
-    used_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
-    values = (
-        used_at,
-        user_email,
-        (company_name or "").strip(),
-        (company_url or "").strip(),
-        status,
-        round(duration_seconds, 2),
-        processing_stage,
-        error_type,
-        round(fetch_seconds, 2),
-        round(ai_seconds, 2),
-    )
-
-    if uses_mysql():
-        connection = connect_mysql()
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO usage_history (
-                        used_at, user_email, company_name, company_url, status,
-                        duration_seconds, processing_stage, error_type,
-                        fetch_seconds, ai_seconds
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    values,
-                )
-            connection.commit()
-        finally:
-            connection.close()
-        return
-
-    with sqlite3.connect(USAGE_DB_PATH) as connection:
-        connection.execute(
-            """
-            INSERT INTO usage_history
-                (used_at, user_email, company_name, company_url, status,
-                 duration_seconds, processing_stage, error_type,
-                 fetch_seconds, ai_seconds)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            values,
-        )
-
-
-def get_usage_history():
-    query = """
-        SELECT used_at, user_email, company_name, company_url, status,
-               duration_seconds, processing_stage, error_type,
-               fetch_seconds, ai_seconds
-        FROM usage_history
-        ORDER BY id DESC
-        LIMIT 500
-    """
-
-    if uses_mysql():
-        connection = connect_mysql()
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(query)
-                rows = cursor.fetchall()
-        finally:
-            connection.close()
-
-        return [
-            {
-                "利用日時": row["used_at"],
-                "利用者": row["user_email"],
-                "企業名": row["company_name"],
-                "企業URL": row["company_url"],
-                "結果": row["status"],
-                "処理時間（秒）": row["duration_seconds"],
-                "処理段階": row["processing_stage"],
-                "エラー種別": row["error_type"],
-                "ページ取得（秒）": row["fetch_seconds"],
-                "AI分析（秒）": row["ai_seconds"],
-            }
-            for row in rows
-        ]
-
-    with sqlite3.connect(USAGE_DB_PATH) as connection:
-        rows = connection.execute(query).fetchall()
-
-    return [
-        {
-            "利用日時": row[0],
-            "利用者": row[1],
-            "企業名": row[2],
-            "企業URL": row[3],
-            "結果": row[4],
-            "処理時間（秒）": row[5],
-            "処理段階": row[6],
-            "エラー種別": row[7],
-            "ページ取得（秒）": row[8],
-            "AI分析（秒）": row[9],
-        }
-        for row in rows
-    ]
-
+from usage_history import get_usage_history, init_usage_db, save_usage_history
 
 # Googleログインしていない場合は、ログイン画面を表示する
 if not st.user.is_logged_in:
@@ -282,7 +44,8 @@ admin_emails = {
     for email in st.secrets["access"].get("admin_emails", [])
 }
 
-init_usage_db()
+database_config = st.secrets.get("database", {})
+init_usage_db(database_config)
 selected_page = "企業分析"
 
 with st.sidebar:
@@ -298,7 +61,7 @@ with st.sidebar:
 
 if selected_page == "利用履歴":
     st.title("利用履歴")
-    history = get_usage_history()
+    history = get_usage_history(database_config)
     if history:
         success_count = sum(row["結果"] == "成功" for row in history)
         failure_count = len(history) - success_count
@@ -638,6 +401,7 @@ if analysis_requested:
                 error_type,
                 fetch_seconds,
                 gemini_seconds,
+                database_config=database_config,
             )
         except (sqlite3.Error, pymysql.MySQLError):
             st.warning("利用履歴を保存できませんでした。")
