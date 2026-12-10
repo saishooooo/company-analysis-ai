@@ -1,0 +1,15 @@
+.git/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+validation/
+.streamlit/secrets.toml
+usage_history.db
+*.sqlite
+*.sqlite3
+*.log
+requirements-dev.txt

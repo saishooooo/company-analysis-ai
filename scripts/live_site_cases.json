@@ -1,0 +1,17 @@
+[
+  {"company": "株式会社ラクス", "case": "会社概要とサービスが別ページ", "url": "https://www.rakus.co.jp/", "expected_page_path_groups": [["/company/"], ["/service/", "/rakurakucloud/"]]},
+  {"company": "株式会社SmartHR", "case": "会社概要とサービスが別ページ", "url": "https://smarthr.co.jp/", "expected_page_path_groups": [["/company/"], ["/service/"]] },
+  {"company": "株式会社マネーフォワード", "case": "会社概要とサービスが別ページ", "url": "https://corp.moneyforward.com/", "expected_page_path_groups": [["/aboutus/outline/"], ["/service/"]] },
+  {"company": "Sansan株式会社", "case": "会社概要とサービスが別ページ", "url": "https://jp.corp-sansan.com/", "expected_page_path_groups": [["/company/"], ["/service/"]] },
+  {"company": "HENNGE株式会社", "case": "英語表記のページ", "url": "https://www.hennge.com/global/about/", "expected_page_path_groups": [["/global/outline/"], ["/global/service/one/"]] },
+  {"company": "サイボウズ株式会社", "case": "会社概要と事業ページが別ページ", "url": "https://cybozu.co.jp/", "expected_page_path_groups": [["/company/"], ["/business/"]] },
+  {"company": "株式会社カミナシ", "case": "会社概要と事業ページが別ページ", "url": "https://corp.kaminashi.jp/", "expected_page_path_groups": [["/company"], ["/business"]] },
+  {"company": "ファイルフォース株式会社", "case": "サービスと会社概要ページが別ページ", "url": "https://www.fileforce.jp/", "expected_page_path_groups": [["/company/"], ["/sidestorage/", "/functions/"]] },
+  {"company": "株式会社メルカリ", "case": "複数事業・サービスページ", "url": "https://about.mercari.com/", "expected_page_path_groups": [["/about/company/"], ["/about/about-us/"]] },
+  {"company": "株式会社リクルートホールディングス", "case": "英語の事業ページ", "url": "https://recruit-holdings.com/en/about/business/", "expected_page_path_groups": [["/en/about/business/"]] },
+  {"company": "株式会社ZOZO", "case": "動的表示の可能性がある公式サイト", "url": "https://corp.zozo.com/", "expected_page_path_groups": [["/about/profile/"], ["/service/"]] },
+  {"company": "株式会社キーエンス", "case": "長い会社情報ページと事業ページ", "url": "https://www.keyence.co.jp/company/", "expected_page_path_groups": [["/company/ourbusiness.jsp"]] },
+  {"company": "NVIDIA Corporation", "case": "英語の事業サイト", "url": "https://www.nvidia.com/en-us/about-nvidia/", "expected_page_path_groups": [["/en-us/about-nvidia/"]] },
+  {"company": "Airbnb, Inc.", "case": "ニュースルーム形式の会社ページ", "url": "https://news.airbnb.com/about-us/", "expected_page_path_groups": [["/about-us"]] },
+  {"company": "Tesla, Inc.", "case": "取得制限が出る可能性があるサイト", "url": "https://www.tesla.com/about", "expected_page_path_groups": [["/about"]] }
+]

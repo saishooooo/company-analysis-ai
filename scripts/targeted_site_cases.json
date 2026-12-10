@@ -1,0 +1,50 @@
+[
+  {
+    "company": "株式会社LiME",
+    "case": "依頼対象・美容事業と複数サービス",
+    "url": "https://limehair.jp/corp/",
+    "expected_page_path_groups": [["/corp/"], ["/corp/beauty/", "/beauty/"]]
+  },
+  {
+    "company": "中央ビルド",
+    "case": "依頼対象・会社名表記確認と複数事業ページ",
+    "url": "https://www.chuo-build.co.jp/",
+    "expected_page_path_groups": [["/company/gaiyo/", "/company/"], ["/project/kasetsu/"], ["/project/tekkotsu/"]]
+  },
+  {
+    "company": "株式会社ストリーム",
+    "case": "依頼対象・複数事業と直近発表",
+    "url": "https://stream-data.co.jp/",
+    "expected_page_path_groups": [["/"]]
+  },
+  {
+    "company": "株式会社SmartHR",
+    "case": "追加検証1・会社概要とサービスが別ページ",
+    "url": "https://smarthr.co.jp/",
+    "expected_page_path_groups": [["/company/"], ["/service/"]]
+  },
+  {
+    "company": "株式会社マネーフォワード",
+    "case": "追加検証2・会社概要と複数サービスが別ページ",
+    "url": "https://corp.moneyforward.com/",
+    "expected_page_path_groups": [["/aboutus/outline/"], ["/service/"]]
+  },
+  {
+    "company": "Sansan株式会社",
+    "case": "追加検証3・会社情報とサービス情報が別ページ",
+    "url": "https://jp.corp-sansan.com/",
+    "expected_page_path_groups": [["/company/"], ["/service/"]]
+  },
+  {
+    "company": "HENNGE株式会社",
+    "case": "追加検証4・英語表記の会社情報とサービス情報",
+    "url": "https://www.hennge.com/global/about/",
+    "expected_page_path_groups": [["/global/outline/"], ["/global/service/one/"]]
+  },
+  {
+    "company": "サイボウズ株式会社",
+    "case": "追加検証5・会社概要と事業ページが別ページ",
+    "url": "https://cybozu.co.jp/",
+    "expected_page_path_groups": [["/company/"], ["/business/"]]
+  }
+]
